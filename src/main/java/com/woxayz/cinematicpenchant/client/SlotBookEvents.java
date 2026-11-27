@@ -2,22 +2,23 @@ package com.woxayz.cinematicpenchant.client;
 
 import com.woxayz.cinematicpenchant.network.SlotBooks;
 
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.level.ChunkEvent;
-import net.neoforged.neoforge.event.level.LevelEvent;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.level.ChunkEvent;
+import net.minecraftforge.event.level.LevelEvent;
 
 /**
- * Cinematic Interactions drops {@code ClientEnchants} on chunk unload, level unload and logout.
- * The slot-1 book is not in that map, so it has to leave on the same three paths.
+ * Cinematic Interactions drops its enchant display on chunk unload, level unload and logout.
+ * The slot-1 book is not in that map, so it leaves on the same three paths.
  */
 public final class SlotBookEvents {
-    private SlotBookEvents() {}
+    private SlotBookEvents() {
+    }
 
     public static void register() {
-        NeoForge.EVENT_BUS.addListener(SlotBookEvents::onChunkUnload);
-        NeoForge.EVENT_BUS.addListener(SlotBookEvents::onLevelUnload);
-        NeoForge.EVENT_BUS.addListener(SlotBookEvents::onLogout);
+        MinecraftForge.EVENT_BUS.addListener(SlotBookEvents::onChunkUnload);
+        MinecraftForge.EVENT_BUS.addListener(SlotBookEvents::onLevelUnload);
+        MinecraftForge.EVENT_BUS.addListener(SlotBookEvents::onLogout);
     }
 
     private static void onChunkUnload(ChunkEvent.Unload event) {

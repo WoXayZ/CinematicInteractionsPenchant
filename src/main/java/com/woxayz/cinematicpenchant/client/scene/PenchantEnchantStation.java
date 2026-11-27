@@ -520,10 +520,16 @@ public class PenchantEnchantStation extends MenuStation<PenchantmentMenu> {
         pose.popPose();
     }
 
+    private static ItemStack single(ItemStack stack) {
+        ItemStack one = stack.copy();
+        one.setCount(1);
+        return one;
+    }
+
     /** Lays the book flat like the lapis, mirrored left to right as seen from the side the player stands on. */
     public static void drawLaid(PoseStack pose, MultiBufferSource buffers, Vec3 cam, ItemStack stack, Vec3 corner, Direction side, int light) {
         flipped(pose, cam, corner, side, () ->
-                ItemPlacer.render(pose, buffers, cam, stack.copyWithCount(1), corner.add(0.0, 0.001, 0.0), Direction.EAST, 4242L, 0.8f, 0.0f, light));
+                ItemPlacer.render(pose, buffers, cam, single(stack), corner.add(0.0, 0.001, 0.0), Direction.EAST, 4242L, 0.8f, 0.0f, light));
     }
 
     /**

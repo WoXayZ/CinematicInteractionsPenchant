@@ -18,7 +18,7 @@ import net.minecraft.world.entity.player.Inventory;
  * calls it, and {@code init} reads a client that is still null.
  * The listener is put back at the end of {@code init}, which only runs when the screen is actually shown.
  */
-@Mixin(PenchantmentScreen.class)
+@Mixin(value = PenchantmentScreen.class, remap = false)
 public abstract class PenchantmentScreenMixin extends AbstractContainerScreen<PenchantmentMenu> {
     protected PenchantmentScreenMixin(PenchantmentMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
@@ -29,7 +29,7 @@ public abstract class PenchantmentScreenMixin extends AbstractContainerScreen<Pe
         menu.setSlotChangeListener(() -> {});
     }
 
-    @Inject(method = "init()V", at = @At("TAIL"))
+    @Inject(method = "init()V", at = @At("TAIL"), remap = true)
     private void cinematicpenchant$listenOnceShown(CallbackInfo ci) {
         this.menu.setSlotChangeListener(this::rebuildWidgets);
     }

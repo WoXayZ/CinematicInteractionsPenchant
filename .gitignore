@@ -14,4 +14,4 @@ bin/
 Thumbs.db
 
 # Third-party mod, not redistributed. Download it into libs/ to build.
-libs/CinematicInteraction-*.jar
+libs/Cinematic*.jar

@@ -19,7 +19,7 @@ import net.minecraft.client.Minecraft;
  * because a vanilla {@code EnchantStation} already plays its ritual. A Penchant station has no ritual,
  * so the same payload starts its own flash. Observers still use the original path.
  */
-@Mixin(ClientPayloads.class)
+@Mixin(value = ClientPayloads.class, remap = false)
 public class ClientPayloadsMixin {
     @Inject(method = "enchantFx(Ldev/dyslexic/cinematic/net/EnchantFxPayload;)V", at = @At("HEAD"))
     private static void cinematicpenchant$localFlash(EnchantFxPayload payload, CallbackInfo ci) {

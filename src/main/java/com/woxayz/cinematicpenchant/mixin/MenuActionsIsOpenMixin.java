@@ -18,7 +18,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
  * The {@code (Sessions.Session, AbstractContainerMenu)} overload delegates here for every kind other than {@code ADDON}.
  * Vanilla {@code EnchantmentMenu} stays on the original switch.
  */
-@Mixin(MenuActions.class)
+@Mixin(value = MenuActions.class, remap = false)
 public class MenuActionsIsOpenMixin {
     @Inject(method = "isOpen(Ldev/dyslexic/cinematic/station/StationKind;Lnet/minecraft/world/inventory/AbstractContainerMenu;)Z", at = @At("HEAD"), cancellable = true)
     private static void cinematicpenchant$acceptPenchantMenu(StationKind kind, AbstractContainerMenu menu, CallbackInfoReturnable<Boolean> cir) {

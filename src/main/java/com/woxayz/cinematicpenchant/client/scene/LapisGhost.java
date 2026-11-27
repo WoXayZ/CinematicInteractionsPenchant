@@ -54,8 +54,8 @@ final class LapisGhost {
         Vector3f left = camera.getLeftVector();
         Vector3f up = camera.getUpVector();
         Vec3 cam = camera.getPosition();
-        vc.addVertex(pose, (float) (at.x + left.x() * x + up.x() * y - cam.x), (float) (at.y + left.y() * x + up.y() * y - cam.y), (float) (at.z + left.z() * x + up.z() * y - cam.z))
-                .setColor(clamp(tint[0] * brightness), clamp(tint[1] * brightness), clamp(tint[2] * brightness), alpha);
+        vc.vertex(pose.pose(), (float) (at.x + left.x() * x + up.x() * y - cam.x), (float) (at.y + left.y() * x + up.y() * y - cam.y), (float) (at.z + left.z() * x + up.z() * y - cam.z))
+                .color(clamp(tint[0] * brightness), clamp(tint[1] * brightness), clamp(tint[2] * brightness), alpha);
     }
 
     private static int clamp(float v) {

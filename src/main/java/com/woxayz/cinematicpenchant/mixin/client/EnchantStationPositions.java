@@ -13,7 +13,7 @@ import net.minecraft.world.phys.Vec3;
  * Cinematic Interactions 0.18.30.
  * {@code EnchantStation.lapisPosition} is package-private. The slot-1 book uses the same point as the local book and the observer lapis.
  */
-@Mixin(EnchantStation.class)
+@Mixin(value = EnchantStation.class, remap = false)
 public interface EnchantStationPositions {
     @Invoker("lapisPosition")
     static Vec3 cinematicpenchant$lapisPosition(BlockPos pos, Direction side) {

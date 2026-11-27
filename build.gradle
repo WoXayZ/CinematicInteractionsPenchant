@@ -1,13 +1,11 @@
 plugins {
-    id 'java-library'
-    id 'net.neoforged.moddev' version '2.0.141'
+    id 'eclipse'
+    id 'idea'
+    id 'net.minecraftforge.gradle' version '[6.0,6.2)'
+    id 'org.spongepowered.mixin' version '0.7.+'
 }
 
-tasks.named('wrapper', Wrapper).configure {
-    distributionType = Wrapper.DistributionType.BIN
-}
-
-// Jar name: cinematicpenchant-<loader>-<minecraft>-<mod version>.jar, same scheme as Penchant Reforged.
+// Jar name: cinematicpenchant-<loader>-<minecraft>-<mod version>.jar
 version = "${minecraft_version}-${mod_version}"
 group = mod_group_id
 
@@ -15,90 +13,133 @@ base {
     archivesName = "${mod_id}-${mod_loader}"
 }
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
-repositories {
-    mavenCentral()
-    maven {
-        name = "BlameJared"
-        url = "https://maven.blamejared.com"
-    }
-}
-
-neoForge {
-    version = project.neo_version
+minecraft {
+    mappings channel: mapping_channel, version: mapping_version
+    copyIdeResources = true
 
     runs {
+        configureEach {
+            workingDirectory project.file('run')
+            property 'forge.logging.markers', 'REGISTRIES'
+            property 'forge.logging.console.level', 'info'
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
+
+            mods {
+                "${mod_id}" {
+                    source sourceSets.main
+                }
+            }
+        }
+
         client {
-            client()
+            property 'forge.enabledGameTestNamespaces', mod_id
         }
 
         server {
-            server()
-            programArgument '--nogui'
-        }
-
-        configureEach {
-            logLevel = org.slf4j.event.Level.INFO
-        }
-    }
-
-    mods {
-        "${mod_id}" {
-            sourceSet(sourceSets.main)
+            property 'forge.enabledGameTestNamespaces', mod_id
+            args '--nogui'
         }
     }
 }
 
-configurations {
-    runtimeClasspath.extendsFrom localRuntime
+mixin {
+    add sourceSets.main, "${mod_id}.refmap.json"
+    config "${mod_id}.mixins.json"
+    config "${mod_id}.client.mixins.json"
+}
+
+def publishLocal = { String group, String artifact, String ver, File jar ->
+    def dir = file("build/local-maven/${group.replace('.', '/')}/${artifact}/${ver}")
+    dir.mkdirs()
+    def dest = new File(dir, "${artifact}-${ver}.jar")
+    if (!dest.exists() || dest.length() != jar.length()) {
+        java.nio.file.Files.copy(jar.toPath(), dest.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+    }
+    def pom = new File(dir, "${artifact}-${ver}.pom")
+    if (!pom.exists()) {
+        pom.text = """<project>
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>${group}</groupId>
+  <artifactId>${artifact}</artifactId>
+  <version>${ver}</version>
+</project>
+"""
+    }
+}
+
+publishLocal("archives.tater", "penchant-forge", penchant_version.toString(), file("libs/penchant-forge-${penchant_version}.jar"))
+publishLocal("dev.dyslexic", "cinematic", cinematic_version.toString(), file("libs/CinematicInteraction-${cinematic_version}-Forge-${minecraft_version}.jar"))
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://maven.blamejared.com' }
+    maven { url = uri("build/local-maven") }
 }
 
 dependencies {
-    // File dependencies: neither mod is published to a Maven used by this workspace.
-    compileOnly files("libs/penchant-neoforge-${penchant_version}.jar")
-    localRuntime files("libs/penchant-neoforge-${penchant_version}.jar")
-    compileOnly files("libs/CinematicInteraction-${cinematic_version}-NeoForge-${minecraft_version}.jar")
-    localRuntime files("libs/CinematicInteraction-${cinematic_version}-NeoForge-${minecraft_version}.jar")
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
 
-    // Required by Penchant at game startup. Not a dependency of this addon.
-    localRuntime("vazkii.patchouli:Patchouli:${patchouli_version}") {
-        transitive = false
-    }
+    // fg.deobf turns the public jars into the names the dev game uses. A raw files() dependency stays obfuscated and crashes on launch.
+    implementation fg.deobf("archives.tater:penchant-forge:${penchant_version}")
+    implementation fg.deobf("dev.dyslexic:cinematic:${cinematic_version}")
 
-    // Dev runtime only. Not a dependency of this addon.
-    localRuntime("mezz.jei:jei-1.21.1-neoforge:${jei_version}")
+    compileOnly fg.deobf("vazkii.patchouli:Patchouli:${patchouli_version}:api")
+    runtimeOnly fg.deobf("vazkii.patchouli:Patchouli:${patchouli_version}")
+
+    runtimeOnly fg.deobf("mezz.jei:jei-${minecraft_version}-forge:${jei_version}")
 }
 
-var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
+tasks.named('processResources', ProcessResources).configure {
     var replaceProperties = [
-            minecraft_version      : minecraft_version,
+            minecraft_version     : minecraft_version,
             minecraft_version_range: minecraft_version_range,
-            neo_version            : neo_version,
-            neo_version_range      : neo_version_range,
-            loader_version_range   : loader_version_range,
-            mod_id                 : mod_id,
-            mod_name               : mod_name,
-            mod_license            : mod_license,
-            mod_version            : mod_version,
-            mod_authors            : mod_authors,
-            mod_description        : mod_description,
-            penchant_version       : penchant_version,
-            cinematic_version      : cinematic_version,
+            forge_version         : forge_version,
+            forge_version_range   : forge_version_range,
+            loader_version_range  : loader_version_range,
+            mod_id                : mod_id,
+            mod_name              : mod_name,
+            mod_license           : mod_license,
+            mod_version           : mod_version,
+            mod_authors           : mod_authors,
+            mod_description       : mod_description,
+            penchant_version      : penchant_version,
+            cinematic_version     : cinematic_version,
     ]
     inputs.properties replaceProperties
-    expand replaceProperties
-    from "src/main/templates"
-    into "build/generated/sources/modMetadata"
+    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
+        expand replaceProperties
+    }
 }
-sourceSets.main.resources.srcDir generateModMetadata
-neoForge.ideSyncTask generateModMetadata
+
+tasks.named('compileJava').configure {
+    doLast {
+        copy {
+            from layout.buildDirectory.file("tmp/compileJava/${mod_id}.refmap.json")
+            into layout.buildDirectory.dir('resources/main')
+        }
+    }
+}
+
+tasks.named('jar', Jar).configure {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    manifest {
+        attributes([
+                'Specification-Title'   : mod_id,
+                'Specification-Vendor'  : mod_authors,
+                'Specification-Version' : '1',
+                'Implementation-Title'  : project.name,
+                'Implementation-Version': project.jar.archiveVersion,
+                'Implementation-Vendor' : mod_authors,
+                'MixinConfigs'          : "${mod_id}.mixins.json,${mod_id}.client.mixins.json",
+        ])
+    }
+    finalizedBy 'reobfJar'
+}
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
-    options.release = 21
-}
-
-tasks.withType(ProcessResources).configureEach {
-    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }

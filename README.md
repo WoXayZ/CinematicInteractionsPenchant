@@ -8,16 +8,16 @@ Without it, Cinematic Interactions only knows the vanilla table with its three r
 |---|---|
 | Mod ID | `cinematicpenchant` |
 | Version | 1.0 |
-| Minecraft | 1.21.1 |
-| NeoForge | 21.1.235 or newer |
-| Java | 21 |
+| Minecraft | 1.20.1 |
+| Forge | 47 or newer |
+| Java | 17 |
 
 ## Requirements
 
 Both mods are required, on the client and on the server.
 
-- [Penchant Reforged](https://www.curseforge.com/minecraft/mc-mods/penchant-reforged) `1.21.1-1.8-fix3` or newer (and Patchouli, which Penchant needs)
-- [Cinematic Interactions](https://www.curseforge.com/minecraft/mc-mods/cinematic-interactions) `0.18.30` or newer. Older builds (0.18.2 and before) are missing the hooks this addon relies on.
+- [Penchant Reforged](https://www.curseforge.com/minecraft/mc-mods/penchant-reforged) Forge `1.20.1-1.8-fix1` or newer (and Patchouli, which Penchant needs)
+- [Cinematic Interactions](https://www.curseforge.com/minecraft/mc-mods/cinematic-interactions) Forge `0.18.30` or newer
 
 ## At the table
 
@@ -47,7 +47,7 @@ If Penchant's `table_rework` datapack is turned off, the table goes back to the 
 ./gradlew build
 ```
 
-The jar lands in `build/libs/` as `cinematicpenchant-neoforge-<minecraft>-<version>.jar` (for example `cinematicpenchant-neoforge-1.21.1-1.0.jar`). Bump `mod_version`, `minecraft_version` and `mod_loader` in `gradle.properties` for each release. The Penchant and Cinematic Interactions jars it compiles against live in `libs/`.
+The jar lands in `build/libs/` as `cinematicpenchant-forge-1.20.1-1.0.jar`. Bump `mod_version` in `gradle.properties` for each release. This branch is Forge 1.20.1. NeoForge 1.21.1 is the `1.21.1` branch. The Penchant and Cinematic Interactions jars it compiles against live in `libs/`.
 
 `./gradlew runClient` starts a dev client with Patchouli and JEI.
 

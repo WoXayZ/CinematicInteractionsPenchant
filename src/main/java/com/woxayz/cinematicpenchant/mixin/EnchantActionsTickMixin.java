@@ -4,12 +4,12 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
+import com.woxayz.cinematicpenchant.network.CinematicPenchantNetworking;
 import com.woxayz.cinematicpenchant.network.SlotBookPayload;
 
 import archives.tater.penchant.menu.PenchantmentMenu;
 
 import dev.dyslexic.cinematic.enchant.EnchantActions;
-import dev.dyslexic.cinematic.net.Network;
 import dev.dyslexic.cinematic.station.Sessions;
 
 import org.spongepowered.asm.mixin.Final;
@@ -32,7 +32,7 @@ import net.minecraft.world.level.ChunkPos;
  * A book in slot 1 is not a lapis count, so it goes out on {@code cinematicpenchant:slot_book}.
  * {@code close} also sends an empty book, because {@code EnchantActions.close} does not know about that payload.
  */
-@Mixin(EnchantActions.class)
+@Mixin(value = EnchantActions.class, remap = false)
 public class EnchantActionsTickMixin {
     @Shadow
     @Final
@@ -50,7 +50,7 @@ public class EnchantActionsTickMixin {
         if (!(player.containerMenu instanceof PenchantmentMenu menu)) return;
         ItemStack item = menu.getEnchantingStack();
         int lapis = menu.isEnchanting() ? menu.getIngredientStack().getCount() : 0;
-        int fingerprint = (item.isEmpty() ? 0 : ItemStack.hashItemAndComponents(item)) * 31 + lapis;
+        int fingerprint = (item.isEmpty() ? 0 : item.getItem().hashCode() * 31 + (item.getTag() == null ? 0 : item.getTag().hashCode())) * 31 + lapis;
         Integer last = SHOWN.put(player.getUUID(), fingerprint);
         if (last == null || last != fingerprint) show(player, session, item, lapis);
         cinematicpenchant$sendBook(player, session, menu.isEnchanting() ? ItemStack.EMPTY : menu.getIngredientStack());
@@ -66,13 +66,13 @@ public class EnchantActionsTickMixin {
     @Unique
     private static void cinematicpenchant$sendBook(ServerPlayer player, Sessions.Session session, ItemStack ingredient) {
         ItemStack book = ingredient.isEmpty() ? ItemStack.EMPTY : ingredient.copy();
-        int fingerprint = book.isEmpty() ? 0 : ItemStack.hashItemAndComponents(book) * 31 + book.getCount();
+        int fingerprint = book.isEmpty() ? 0 : (book.getItem().hashCode() * 31 + (book.getTag() == null ? 0 : book.getTag().hashCode())) * 31 + book.getCount();
         Integer last = cinematicpenchant$books.put(player.getUUID(), fingerprint);
         if (last == null || last != fingerprint) cinematicpenchant$send(player, session, book);
     }
 
     @Unique
     private static void cinematicpenchant$send(ServerPlayer player, Sessions.Session session, ItemStack book) {
-        Network.sendToTrackingChunk(player.serverLevel(), new ChunkPos(session.pos()), new SlotBookPayload(session.pos(), session.side().get2DDataValue(), book));
+        CinematicPenchantNetworking.sendBook(player.serverLevel(), new ChunkPos(session.pos()), new SlotBookPayload(session.pos(), session.side().get2DDataValue(), book));
     }
 }

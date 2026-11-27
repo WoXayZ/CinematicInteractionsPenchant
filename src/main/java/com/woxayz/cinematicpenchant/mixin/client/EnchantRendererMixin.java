@@ -36,7 +36,7 @@ import net.minecraft.world.phys.Vec3;
  * That method only reads an {@code EnchantmentMenu}. A {@link PenchantEnchantStation} draws its own slots instead.
  * After that pass, slot-1 books from {@code cinematicpenchant:slot_book} are drawn for every other table.
  */
-@Mixin(EnchantRenderer.class)
+@Mixin(value = EnchantRenderer.class, remap = false)
 public class EnchantRendererMixin {
     @Redirect(method = "renderAll", at = @At(value = "INVOKE", target = "Ldev/dyslexic/cinematic/client/EnchantStation;renderScene(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;Lnet/minecraft/client/Camera;I)V"))
     private static void cinematicpenchant$penchantMeshes(EnchantStation station, PoseStack pose, MultiBufferSource buffers, Camera camera, int light) {

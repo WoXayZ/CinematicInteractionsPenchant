@@ -18,12 +18,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.ChatFormatting;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.phys.Vec3;
@@ -85,21 +83,22 @@ final class OfferCloud {
         var minecraft = Minecraft.getInstance();
         if (minecraft.player == null || minecraft.level == null) return;
         boolean creative = minecraft.player.isCreative();
-        var registries = minecraft.level.registryAccess();
         boolean disenchanting = menu.isDisenchanting();
         var stack = disenchanting ? menu.getIngredientStack() : menu.getEnchantingStack();
         for (var enchantment : menu.getDisplayedEnchantments()) {
             if (!disenchanting && PenchantmentHelper.hasEnchantment(menu.getEnchantingStack(), enchantment)) continue;
-            var incompatible = incompatible(stack, enchantment, registries);
+            var incompatible = incompatible(stack, enchantment);
+            Runnable select = () -> menu.clientSelect(enchantment);
             EnchantmentSlotWidget rules = disenchanting
-                    ? new EnchantmentSlotWidget(0, 0, enchantment, incompatible, !PenchantmentHelper.hasEnchantment(menu.getIngredientStack(), enchantment), creative || PenchantmentHelper.getBookRequirement(enchantment) <= menu.getBookCount())
+                    ? new EnchantmentSlotWidget(0, 0, enchantment, incompatible, !PenchantmentHelper.hasEnchantment(menu.getIngredientStack(), enchantment), creative || PenchantmentHelper.getBookRequirement(enchantment) <= menu.getBookCount(), select)
                     : new EnchantmentSlotWidget(0, 0, enchantment, incompatible,
-                            PenchantmentHelper.canEnchant(stack, enchantment, registries),
+                            PenchantmentHelper.canEnchant(stack, enchantment),
                             PenchantmentHelper.hasEnchantment(stack, enchantment),
                             creative || !menu.getIngredientStack().isEmpty(),
                             creative || PenchantmentHelper.getBookRequirement(enchantment) <= menu.getBookCount(),
                             creative || PenchantmentHelper.getXpLevelCost(enchantment) <= menu.getPlayerXp(),
-                            creative || menu.isAvailable(enchantment));
+                            creative || menu.isAvailable(enchantment),
+                            select);
             boolean locked = !creative && !menu.isAvailable(enchantment) && !disenchanting;
             offers.add(new Offer(enchantment, rules, PenchantmentHelper.getXpLevelCost(enchantment), PenchantmentHelper.getBookRequirement(enchantment), locked, disenchanting));
         }
@@ -161,7 +160,7 @@ final class OfferCloud {
         if (hover < 0 || hover >= offers.size()) return null;
         var offer = offers.get(hover);
         if (offer.locked) {
-            var shown = offer.enchantment.value().description().getString();
+            var shown = Component.translatable(offer.enchantment.getDescriptionId()).getString();
             shown = shown.substring(0, shown.length() * 2 / 3).trim();
             return List.of(
                     Component.literal(shown).withStyle(ChatFormatting.GRAY).append(Component.translatable("widget.penchant.enchantment_slot.tooltip.name_locked")),
@@ -170,13 +169,13 @@ final class OfferCloud {
         }
         var lines = new ArrayList<Component>();
         lines.add(offer.disenchant
-                ? Component.translatable("widget.penchant.enchantment_slot.tooltip.remove", offer.enchantment.value().description())
+                ? Component.translatable("widget.penchant.enchantment_slot.tooltip.remove", Component.translatable(offer.enchantment.getDescriptionId()))
                 : PenchantmentHelper.getName(offer.enchantment));
         lines.add(Component.translatable("widget.penchant.enchantment_slot.tooltip.book_requirement", offer.books)
-                .withColor(offer.rules.active ? EnchantmentSlotWidget.BOOK_COLOR : EnchantmentSlotWidget.INSUFFICIENT_COLOR));
+                .withStyle(style -> style.withColor(offer.rules.active ? EnchantmentSlotWidget.BOOK_COLOR : EnchantmentSlotWidget.INSUFFICIENT_COLOR)));
         if (!offer.disenchant) {
             lines.add(Component.translatable("widget.penchant.enchantment_slot.tooltip.xp_cost", offer.xp)
-                    .withColor(offer.rules.active ? EnchantmentSlotWidget.XP_COLOR : EnchantmentSlotWidget.INSUFFICIENT_COLOR));
+                    .withStyle(style -> style.withColor(offer.rules.active ? EnchantmentSlotWidget.XP_COLOR : EnchantmentSlotWidget.INSUFFICIENT_COLOR)));
         }
         return lines;
     }
@@ -322,26 +321,32 @@ final class OfferCloud {
         value = value * 31 + menu.getPlayerXp();
         value = value * 31 + (menu.isEnchanting() ? 1 : 0);
         value = value * 31 + (menu.isDisenchanting() ? 1 : 0);
-        value = value * 31 + ItemStack.hashItemAndComponents(menu.getEnchantingStack());
+        value = value * 31 + stackKey(menu.getEnchantingStack());
         value = value * 31 + menu.getEnchantingStack().getCount();
-        value = value * 31 + ItemStack.hashItemAndComponents(menu.getIngredientStack());
+        value = value * 31 + stackKey(menu.getIngredientStack());
         value = value * 31 + menu.getIngredientStack().getCount();
         for (var enchantment : menu.getDisplayedEnchantments()) value = value * 31 + System.identityHashCode(enchantment);
         return value;
     }
 
-    private static List<Holder<Enchantment>> incompatible(ItemStack stack, Holder<Enchantment> enchantment, HolderLookup.Provider registries) {
+    private static int stackKey(ItemStack stack) {
+        if (stack.isEmpty()) return 0;
+        var tag = stack.getTag();
+        return 31 * stack.getItem().hashCode() + (tag == null ? 0 : tag.hashCode());
+    }
+
+    private static List<Enchantment> incompatible(ItemStack stack, Enchantment enchantment) {
         if (PenchantmentHelper.hasEnchantment(stack, enchantment)) return List.of();
         return PenchantmentHelper.getEnchantments(stack).keySet().stream()
-                .filter(other -> !PenchantmentHelper.areCompatible(enchantment, other, stack, registries))
+                .filter(other -> !PenchantmentHelper.areCompatible(enchantment, other, stack))
                 .toList();
     }
 
-    private record Offer(Holder<Enchantment> enchantment, EnchantmentSlotWidget rules, int xp, int books, boolean locked, boolean disenchant) {
+    private record Offer(Enchantment enchantment, EnchantmentSlotWidget rules, int xp, int books, boolean locked, boolean disenchant) {
         Component name() {
-            var name = enchantment.value().description().copy();
+            MutableComponent name = Component.translatable(enchantment.getDescriptionId());
             if (locked) name.withStyle(style -> style.withFont(Minecraft.ALT_FONT));
-            else if (enchantment.is(EnchantmentTags.CURSE)) name.withColor(0xFFFF8A80);
+            else if (enchantment.isCurse()) name.withStyle(style -> style.withColor(0xFFFF8A80));
             return name;
         }
     }

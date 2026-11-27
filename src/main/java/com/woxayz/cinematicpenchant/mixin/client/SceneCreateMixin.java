@@ -24,7 +24,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * {@code Scene.station(EnchantStation.class)}. The wrapper is not an {@code EnchantStation},
  * so that lookup returns the station kept inside the wrapper.
  */
-@Mixin(Scene.class)
+@Mixin(value = Scene.class, remap = false)
 public class SceneCreateMixin {
     @Inject(method = "create(Ldev/dyslexic/cinematic/station/StationKind;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/client/player/LocalPlayer;Lnet/minecraft/core/Direction;)Ldev/dyslexic/cinematic/client/ClientStation;", at = @At("RETURN"), cancellable = true)
     private static void cinematicpenchant$wrapEnchant(StationKind kind, BlockPos pos, BlockState state, LocalPlayer player, Direction side, CallbackInfoReturnable<ClientStation> cir) {

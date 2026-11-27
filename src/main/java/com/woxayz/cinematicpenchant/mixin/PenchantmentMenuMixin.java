@@ -15,7 +15,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -26,10 +25,10 @@ import net.minecraft.world.level.ChunkPos;
 
 /**
  * Penchant 1.21.1-1.8-fix3.
- * {@code handleEnchant(Holder)} is public. Copies taken at the start are compared at the return.
+ * {@code handleEnchant(Enchantment)} is public. Copies taken at the start are compared at the return.
  * A refused enchant or extract leaves both slots unchanged and sends nothing.
  */
-@Mixin(PenchantmentMenu.class)
+@Mixin(value = PenchantmentMenu.class, remap = false)
 public class PenchantmentMenuMixin {
     @Shadow
     @Final
@@ -41,15 +40,15 @@ public class PenchantmentMenuMixin {
     @Unique
     private ItemStack cinematicpenchant$ingredient = ItemStack.EMPTY;
 
-    @Inject(method = "handleEnchant(Lnet/minecraft/core/Holder;)V", at = @At("HEAD"))
-    private void cinematicpenchant$captureSlots(Holder<Enchantment> enchantment, CallbackInfo ci) {
+    @Inject(method = "handleEnchant(Lnet/minecraft/world/item/enchantment/Enchantment;)V", at = @At("HEAD"))
+    private void cinematicpenchant$captureSlots(Enchantment enchantment, CallbackInfo ci) {
         PenchantmentMenu menu = (PenchantmentMenu) (Object) this;
         cinematicpenchant$item = menu.getEnchantingStack().copy();
         cinematicpenchant$ingredient = menu.getIngredientStack().copy();
     }
 
-    @Inject(method = "handleEnchant(Lnet/minecraft/core/Holder;)V", at = @At("RETURN"))
-    private void cinematicpenchant$flashIfChanged(Holder<Enchantment> enchantment, CallbackInfo ci) {
+    @Inject(method = "handleEnchant(Lnet/minecraft/world/item/enchantment/Enchantment;)V", at = @At("RETURN"))
+    private void cinematicpenchant$flashIfChanged(Enchantment enchantment, CallbackInfo ci) {
         if (!(player instanceof ServerPlayer server)) return;
         Sessions.Session session = Sessions.get(server);
         if (session == null || session.kind() != StationKind.ENCHANTING) return;
