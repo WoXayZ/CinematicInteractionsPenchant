@@ -24,7 +24,7 @@ import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.level.ChunkPos;
 
 /**
- * Penchant 1.21.1-1.8-fix3.
+ * Penchant 1.20.1-1.10.
  * {@code handleEnchant(Enchantment)} is public. Copies taken at the start are compared at the return.
  * A refused enchant or extract leaves both slots unchanged and sends nothing.
  */

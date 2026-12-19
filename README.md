@@ -7,7 +7,7 @@ Without it, Cinematic Interactions only knows the vanilla table with its three r
 | | |
 |---|---|
 | Mod ID | `cinematicpenchant` |
-| Version | 1.0 |
+| Version | 1.1 |
 | Minecraft | 1.20.1 |
 | Forge | 47 or newer |
 | Java | 17 |
@@ -16,7 +16,7 @@ Without it, Cinematic Interactions only knows the vanilla table with its three r
 
 Both mods are required, on the client and on the server.
 
-- [Penchant Reforged](https://www.curseforge.com/minecraft/mc-mods/penchant-reforged) Forge `1.20.1-1.8-fix1` or newer (and Patchouli, which Penchant needs)
+- [Penchant Reforged](https://www.curseforge.com/minecraft/mc-mods/penchant-reforged) Forge `1.20.1-1.10` or newer (and Patchouli, which Penchant needs)
 - [Cinematic Interactions](https://www.curseforge.com/minecraft/mc-mods/cinematic-interactions) Forge `0.18.30` or newer
 
 ## At the table
